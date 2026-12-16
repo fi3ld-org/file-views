@@ -1,0 +1,12 @@
+[submodule "demo/modules/map"]
+	path = demo/modules/map
+	url = https://github.com/fi3ld-org/map.git
+[submodule "demo/modules/split"]
+	path = demo/modules/split
+	url = https://github.com/fi3ld-org/split.git
+[submodule "demo/modules/gestures"]
+	path = demo/modules/gestures
+	url = https://github.com/fi3ld-org/gestures.git
+[submodule "demo/modules/git"]
+	path = demo/modules/git
+	url = https://github.com/fi3ld-org/git.git

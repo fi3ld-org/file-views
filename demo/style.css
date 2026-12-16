@@ -1,0 +1,132 @@
+:root {
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --line: #dce1ea;
+  --ink: #172439;
+  --muted: #526379;
+  --blue: #2056bf;
+  --wash: #f6f8fc;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color: var(--ink);
+  background: white;
+}
+* { box-sizing: border-box }
+body, h1, h2, p, pre { margin: 0 }
+button, select, textarea, input { font: inherit; color: inherit; background: white }
+button, select { cursor: pointer }
+button, h1, .toolbar, .project, .branch, .actions, .tab, .editor footer, .status, .status span,
+dialog header, li, [role=alert] { display: flex; align-items: center; gap: 8px }
+button, select, input { border-radius: 6px; border: 1px solid var(--line); padding: 8px 12px }
+button { min-height: 36px; font-size: 13px; font-weight: 500; justify-content: center; background: transparent }
+button:hover:not(:disabled) { background: #eaf0fb }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px }
+button:disabled { cursor: default }
+button.primary, .mark { color: white; background: var(--blue); border-color: transparent }
+button.primary:hover:not(:disabled) { background: #17439d }
+button.primary:disabled { background: #586d91 }
+button.icon { padding: 6px; width: 34px; min-height: 32px; border: none; color: var(--muted) }
+svg { flex: none }
+main { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; position: relative }
+.toolbar { padding: 14px 20px; border-bottom: 1px solid var(--line); gap: 18px }
+h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 650; gap: 10px }
+.mark { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px }
+.project { border-left: 1px solid var(--line); padding-left: 18px; font-weight: 500 }
+.branch { gap: 5px; font: 12px var(--mono); color: var(--muted) }
+.actions { margin-left: auto }
+.count { font-variant-numeric: tabular-nums; background: #ffffff24; padding: 0 5px; border-radius: 3px }
+.body, .panes { display: flex; min-width: 0; min-height: 0; position: relative }
+.explorer {
+  flex: 0 0 clamp(184px, 17vw, 260px);
+  padding: 20px 11px; background: var(--wash); border-right: 1px solid var(--line); overflow: auto;
+}
+.explorer h2 { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 12px 10px }
+.explorer button { justify-content: start; border: none; padding: 7px 10px; width: 100%; font-size: 14px }
+.explorer svg { color: var(--muted) }
+.explorer .file { touch-action: none; user-select: none; font-weight: 400 }
+.explorer .folder { gap: 6px; padding-left: 4px }
+.folder[aria-expanded=true] svg:first-child { transform: rotate(90deg) }
+.explorer [aria-current=true] { color: #174995; background: #e1ebff; font-weight: 600 }
+.file[aria-current] svg { color: var(--blue) }
+.panes { flex: 1; --split-gap: 7px; --split-handle: #8999af; --split-active: var(--blue) }
+[data-split-divider] { background: #f0f3f8 }
+[data-split-divider=vertical] { border-inline: 1px solid var(--line) }
+[data-split-divider]:after { width: 32px; height: 3px }
+[data-split-divider=vertical]:after { width: 3px; height: 32px }
+[data-split-pane] { container-type: inline-size; overflow: hidden }
+.editor { display: grid; grid-template-rows: 47px minmax(0, 1fr) 34px; height: 100%; min-width: 0 }
+.tab { padding: 0 14px 0 20px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 13px }
+.tab svg { color: var(--muted) }
+.filename { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.filename span { color: var(--muted); font-weight: 400 }
+[data-focused] .tab { box-shadow: inset 0 2px var(--blue); background: #f5f9ff }
+[data-focused] .tab > svg { color: var(--blue) }
+.dot { height: 7px; width: 7px; border-radius: 50%; background: var(--blue); flex: none }
+.file .dot, .mirror { margin-left: auto }
+[data-editor=B] .mirror svg { transform: rotate(180deg) }
+.writing { display: grid; min-height: 0; min-width: 0; grid-template-columns: 52px minmax(0, 1fr) }
+.gutter { position: relative; overflow: hidden; color: #667389; user-select: none; text-align: right }
+.gutter pre, .writing textarea {
+  border: none; font: 14px/24px var(--mono); padding: 20px 16px 30px 0; min-height: 0;
+  white-space: pre; tab-size: 2; letter-spacing: 0; scrollbar-width: thin;
+}
+.gutter pre { font-size: 12px }
+.writing textarea { display: block; outline: none; color: #24354e; caret-color: var(--blue); resize: none; width: 100% }
+.writing textarea::selection { background: #cbdfff }
+.editor:focus-within .tab { box-shadow: inset 0 2px var(--blue) }
+.writing textarea:focus-visible { box-shadow: inset 2px 0 #9cbbf5 }
+.editor footer { font-size: 12px; color: var(--muted); justify-content: space-between; padding: 0 16px; border-top: 1px solid #e8ebf1 }
+.editor footer span:last-child { font-variant-numeric: tabular-nums }
+.status { border-top: 1px solid var(--line); min-height: 40px; background: var(--wash); padding: 5px 20px; font-size: 12px; gap: 22px; color: var(--muted) }
+.status .pair { color: #174995; font-weight: 600 }
+.result { margin-left: auto }
+.result svg { color: #147047 }
+[data-editor][data-drop]::after {
+  content: ""; position: absolute; inset: 3px; pointer-events: none; border: 2px solid var(--blue);
+  border-radius: 6px; background: #245ec511;
+}
+.drag-label {
+  position: fixed; top: 0; left: 0; pointer-events: none; z-index: 3; box-shadow: 0 4px 12px #0e23441c;
+  padding: 6px 12px; border-radius: 5px; background: #174995; color: white; font: 13px var(--mono);
+}
+dialog { padding: 22px; color: var(--ink); width: min(460px, 96vw); border-radius: 12px; border: 1px solid var(--line) }
+dialog::backdrop { background: #0e203651 }
+dialog h2 { font-size: 17px }
+dialog header, [role=alert] { justify-content: space-between }
+dialog header { margin-bottom: 20px }
+dialog label { display: grid; gap: 6px; font-weight: 600; font-size: 13px }
+dialog select, dialog input { font-weight: 400; min-width: 0; width: 100% }
+dialog ul { padding: 0; margin: 0; font: 13px/1.9 var(--mono) }
+dialog p { color: var(--muted); font-size: 13px }
+dialog form, .history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px }
+.history textarea { width: 100%; height: 34vh; padding: 12px; font: 13px/1.6 var(--mono); border: 1px solid var(--line); resize: vertical }
+[role=alert] { position: absolute; bottom: 42px; right: 12px; background: #fff0ef; padding: 12px; color: #8e2018; max-width: min(520px, 92vw) }
+@container (max-width: 250px) {
+  .tab { padding: 0 4px }
+  .tab > svg, .editor footer span:first-child { display: none }
+  .writing { grid-template-columns: 30px minmax(0, 1fr) }
+  .gutter pre { padding-right: 6px }
+}
+@media (max-width: 880px) {
+  .status .hint { display: none }
+}
+@media (max-width: 760px) {
+  .toolbar { padding: 9px 12px; gap: 6px }
+  .actions { gap: 4px }
+  .project, .branch, .actions button[aria-label=History] span { display: none }
+  h1 { font-size: 16px; gap: 6px }
+  .mark { height: 26px; width: 26px }
+  .toolbar button { padding: 6px 8px }
+  .status { padding: 0 12px; min-height: 34px; gap: 6px }
+  .explorer { position: absolute; inset: 0 auto 0 0; width: min(206px, 66vw); z-index: 2; box-shadow: 4px 0 12px #16316012 }
+  .editor { grid-template-rows: 38px minmax(0,1fr) 26px }
+  .tab { padding: 0 7px 0 12px }
+  .writing { grid-template-columns: 35px minmax(0,1fr) }
+  .gutter pre, .writing textarea { padding: 12px 9px 12px 0; font-size: 13px }
+  .gutter pre { font-size: 11px }
+  .gutter pre, .writing textarea { padding-top: 20px }
+  [data-split-divider] { border-block: 1px solid var(--line) }
+
+}
+@media (max-width: 375px) {
+  .mark, .primary > svg { display: none }
+  .status { font-size: 11px }
+}

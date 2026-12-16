@@ -1,0 +1,16 @@
+{
+  "extends":"./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "react-dom"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "rootDir": ".",
+    "jsx": "react-jsx",
+    "declaration": false,
+    "paths": {
+      "@fi3ld-org/file-views": ["./src/index.ts"],
+      "@fi3ld-org/*": ["./demo/modules/*/src/index.ts"]
+    }
+  },
+  "include": ["demo/*.ts", "demo/*.tsx", "src"]
+}

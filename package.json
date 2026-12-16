@@ -1,0 +1,56 @@
+{
+  "name": "@fi3ld-org/file-views",
+  "description": "Open a text file in multiple editors. Share edits, keep selections and scroll positions independent, and save one copy.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fi3ld-org/file-views.git"
+  },
+  "packageManager": "pnpm@10.24.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "files": [
+    "dist",
+    "examples/*.mjs"
+  ],
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "pnpm build && tsc -p tsconfig.demo.json",
+    "test": "pnpm build && node --test test/*.test.mjs",
+    "build:demo": "node demo/build.mjs",
+    "demo": "pnpm build:demo && node .build/server.mjs",
+    "test:browser": "pnpm build:demo && node test/browser.mjs",
+    "screenshot": "pnpm build:demo && node test/browser.mjs --screenshot",
+    "prepack": "pnpm build",
+    "motion": "pnpm build:demo && node test/motion.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "gifenc": "1.0.3",
+    "playwright": "1.58.2",
+    "pngjs": "7.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3"
+  },
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
