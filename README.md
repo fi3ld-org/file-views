@@ -1,5 +1,7 @@
 # File Views
 
+[![@fi3ld-org/file-views on npm](https://img.shields.io/npm/v/@fi3ld-org/file-views)](https://www.npmjs.com/package/@fi3ld-org/file-views)
+
 Open a long file twice. Write the introduction on the left and keep the checklist visible on the right. **Edits appear in both panes. Scrolling and selecting text stay local to each pane.** Saving writes one copy of the file.
 
 File Views is a small TypeScript library for plain text editors. It has no runtime dependencies. The example combines two or four resizable editors, a visual file map, drag and drop, and Git branches.
