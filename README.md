@@ -4,7 +4,9 @@ Open a long file twice. Write the introduction on the left and keep the checklis
 
 File Views is a small TypeScript library for plain text editors. It has no runtime dependencies. The example combines two or four resizable editors, a visual file map, drag and drop, and Git branches.
 
-![Two ordinary text editors showing the opening of docs/notes.md on the left and its checklist on the right.](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/preview.png)
+[Try the split editor in your browser](https://diciminuti.github.io/#file-views) · The hosted demo keeps edits and branches in memory until you reload.
+
+[![Two ordinary text editors showing the opening of docs/notes.md on the left and its checklist on the right.](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/preview.png)](https://diciminuti.github.io/#file-views)
 
 <details>
 <summary>Watch a file move into the right pane, an edit appear in both panes and one file get committed</summary>
@@ -13,28 +15,13 @@ File Views is a small TypeScript library for plain text editors. It has no runti
 
 </details>
 
-## Try it in a minute
-
-Use Node.js 22.14+, pnpm 10.24.0 and Git 2.30+. The four companion projects are pinned Git submodules used only by the demo.
+## Install
 
 ```sh
-git clone --recurse-submodules https://github.com/fi3ld-org/file-views.git
-cd file-views
-pnpm install
-pnpm demo
+pnpm add @fi3ld-org/file-views
 ```
 
-Open [the local editor](http://127.0.0.1:4180/). If you already cloned without submodules, run `git submodule update --init` in the checkout.
-
-1. Scroll the right pane to the top. Change the title in the left pane. Both titles update.
-2. Select a word on the right. Insert text before it on the left. Return to the right pane with the keyboard. The selection still covers that word.
-3. Drag **setup.md** onto the right pane, or focus that pane and click the filename. Open **notes.md** again to return to your place. Press Escape during a drag to cancel.
-4. Choose **4 panes**. Click the bottom right editor, open **Map** and choose **review.md**. Return to **2 panes** and back to see that your draft is still there.
-5. Click **main**, give your new branch a name and choose **Create branch**. Your edits follow you. Use **Commit** to save them, then select **main** to see the original. **History** shows revisions on the active branch.
-
-[Four panes](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/grid.png) · [File map](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/map.png) · [Creating a branch](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/branches.png)
-
-The demo uses a temporary Git repository on your computer. A reload opens `main` and keeps committed branches. It discards uncommitted changes. Stopping the demo server removes the repository. Use sample text only. [Phone layout](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/mobile.png) · [Commit history](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/history.png)
+With npm, run `npm install @fi3ld-org/file-views`. Use Node.js 22.14 or newer.
 
 ## Use the library on its own
 
@@ -56,16 +43,6 @@ const { text } = files.file('notes.md')
 console.log(text)                     // June release
 console.log(text.slice(anchor, head)) // release
 console.log(anchor, head, scrollTop)  // 5 12 120
-```
-
-Only the editor demo needs submodules. Run `pnpm build && node examples/notes.mjs` to try the library in a terminal.
-
-After installing dependencies in the clone, run `pnpm pack`. In a project next to `file-views/`, install the archive with either package manager.
-
-```sh
-pnpm add ../file-views/fi3ld-org-file-views-0.1.0.tgz
-# or
-npm install ../file-views/fi3ld-org-file-views-0.1.0.tgz
 ```
 
 ## What happens if you type during a save?
@@ -113,6 +90,44 @@ The [React example](https://github.com/fi3ld-org/file-views/blob/main/demo/Edito
 ## When to use it
 
 This is for a small collection of plain text files in one JavaScript process. It keeps file contents and saved baselines in memory for the lifetime of the instance. It provides no collaboration protocol, undo stack or rich text model. For an editor with its own document model, use that editor’s native change and selection APIs. If all you need is a divider, start with Split.
+
+## Run the demo locally
+
+Use Node.js 22.14+, pnpm 10.24.0 and Git 2.30+. The four companion projects are pinned Git submodules used only by the demo.
+
+```sh
+git clone --recurse-submodules https://github.com/fi3ld-org/file-views.git
+cd file-views
+pnpm install
+pnpm demo
+```
+
+Open [the local editor](http://127.0.0.1:4180/). If you already cloned without submodules, run `git submodule update --init` in the checkout.
+
+1. Scroll the right pane to the top. Change the title in the left pane. Both titles update.
+2. Select a word on the right. Insert text before it on the left. Return to the right pane with the keyboard. The selection still covers that word.
+3. Drag **setup.md** onto the right pane, or focus that pane and click the filename. Open **notes.md** again to return to your place. Press Escape during a drag to cancel.
+4. Choose **4 panes**. Click the bottom right editor, open **Map** and choose **review.md**. Return to **2 panes** and back to see that your draft is still there.
+5. Click **main**, give your new branch a name and choose **Create branch**. Your edits follow you. Use **Commit** to save them, then select **main** to see the original. **History** shows revisions on the active branch.
+
+[Four panes](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/grid.png) · [File map](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/map.png) · [Creating a branch](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/branches.png)
+
+The demo uses a temporary Git repository on your computer. A reload opens `main` and keeps committed branches. It discards uncommitted changes. Stopping the demo server removes the repository. Use sample text only. [Phone layout](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/mobile.png) · [Commit history](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/history.png)
+
+To try the library in a terminal, run `pnpm build && node examples/notes.mjs`.
+
+<details>
+<summary>Install a local build in another project</summary>
+
+After installing dependencies in the clone, run `pnpm pack`. In a project next to `file-views/`, install the archive with either package manager.
+
+```sh
+pnpm add ../file-views/fi3ld-org-file-views-0.1.0.tgz
+# or
+npm install ../file-views/fi3ld-org-file-views-0.1.0.tgz
+```
+
+</details>
 
 ## Verify
 
