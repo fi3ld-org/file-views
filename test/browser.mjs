@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright'
+import { branches, workspace } from './workspace.mjs'
+import { chromium, webkit } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 import { start } from '../.build/server.mjs'
 
 const app = await start()
-const browser = await chromium.launch()
+const browser = await (process.argv.includes('--webkit') ? webkit : chromium).launch()
 const capture = process.argv.includes('--screenshot')
 const errors = []
 const button = (page, name) => page.getByRole('button', { name, exact: true })
@@ -145,6 +146,13 @@ async function phone(page) {
 }
 
 try {
+  for (const mobile of [false, true]) {
+    const page = await visit(mobile)
+    await workspace(page, { mobile, capture, inspect })
+    await page.context().close()
+  }
+  await branches(await visit(), app, { capture, inspect })
+  console.log('Workspace: four panes, map, branch isolation, dirty drafts, concurrent creation and reload')
   const mobile = await visit(true)
   await phone(mobile)
   await desktop(await visit())

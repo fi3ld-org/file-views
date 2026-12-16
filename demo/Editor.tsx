@@ -7,7 +7,8 @@ function selection(el: HTMLTextAreaElement) {
   return selectionDirection === 'backward' ? { anchor: to, head: from } : { anchor: from, head: to }
 }
 
-export function Editor({ model, id, mirror }: { model: FileViews; id: string; mirror: () => void }) {
+export function Editor({ model, id, mirror, four }: { model: FileViews; id: string; four: boolean; mirror: () => void }) {
+  const action = four ? 'Open in adjacent pane' : 'Open in both panes'
   const view = model.view(id)
   const file = model.file(view.fileId)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -40,7 +41,7 @@ export function Editor({ model, id, mirror }: { model: FileViews; id: string; mi
       <Icon name={file.id.endsWith('.md') ? 'file' : 'code'}/>
       <span className="filename"><span>{folder}</span>{leaf}</span>
       {file.dirty && <span className="dot" role="img" aria-label="Unsaved edits"/>}
-      <button className="icon mirror" title="Open in both panes" aria-label="Open in both panes" onClick={mirror}>
+      <button className="icon mirror" title={action} aria-label={action} onClick={mirror}>
         <Icon name="right" size={18}/>
       </button>
     </header>

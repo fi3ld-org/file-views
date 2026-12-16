@@ -1,54 +1,49 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { FileViews } from '@fi3ld-org/file-views'
-import { Split, createSplit, focusPane, type SplitState } from '@fi3ld-org/split'
+import { Split, SLOTS, createSplit, focusPane, occupiedSlots, type SplitState } from '@fi3ld-org/split'
 import './modules/split/style.css'
 import './style.css'
 import { Editor } from './Editor.js'
 import { Explorer } from './Explorer.js'
-import { Commit, History, request, type Project } from './Dialogs.js'
+import { Branches, Commit, History } from './Dialogs.js'
+import { FileMap } from './FileMap.js'
 import { Icon } from './Icon.js'
+import { request, useBook } from './book.js'
+import type { Project } from './repository.js'
 
+const neighbor: Record<string, string> = { A: 'B', B: 'A', C: 'D', D: 'C' }
 const narrow = matchMedia('(max-width: 760px)')
-const second = (stacked: boolean) => stacked ? 'left-bottom' : 'right-top'
-function layout(stacked: boolean, active = 'A') {
-  return createSplit({
-    slots: { 'left-top': 'A', [second(stacked)]: 'B' },
-    focus: active === 'A' ? 'left-top' : second(stacked),
-  })
+const activePane = (state: SplitState) => state.slots[state.focus]!
+function layout(four: boolean, previous?: SplitState) {
+  const slots = four
+    ? { 'left-top': 'A', 'right-top': 'B', 'left-bottom': 'C', 'right-bottom': 'D' }
+    : { 'left-top': 'A', [narrow.matches ? 'left-bottom' : 'right-top']: 'B' }
+  const active = previous ? activePane(previous) : 'A'
+  const keep = four ? active : active === 'D' ? 'B' : active === 'C' ? 'A' : active
+  const focus = SLOTS.find(slot => slots[slot] === keep) ?? 'left-top'
+  return createSplit({ slots, focus, ...(previous ? { ratios: previous.ratios } : {}) })
 }
-function activePane(split: SplitState) { return split.slots[split.focus]! }
 
 function App({ initial }: { initial: Project }) {
-  const [model] = useState(() => {
-    const files = new FileViews(initial.files)
-    files.open('A', 'docs/notes.md')
-    files.open('B', 'docs/notes.md')
-    const text = files.file('docs/notes.md').text
-    const start = text.indexOf('## Before publishing')
-    if (start >= 0) {
-      const row = text.slice(0, start).split('\n').length - 1
-      files.position('B', { anchor: start, head: start, scrollTop: row * 24 })
-    }
-    return files
-  })
-  useSyncExternalStore(model.subscribe, model.version)
-  const [state, setState] = useState(() => layout(narrow.matches))
+  const book = useBook(initial)
+  const { model, branch } = book
+  const [state, setState] = useState(() => layout(false))
   const [explore, showFiles] = useState(!narrow.matches)
-  const [history, setHistory] = useState(initial.history)
-  const [base, setBase] = useState(initial.base)
-  const [dialog, show] = useState<'history' | 'commit' | null>(null)
+  const [dialog, show] = useState<'history' | 'commit' | 'branches' | 'map' | null>(null)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
   const paths = initial.files.map(item => item.id)
   const dirty = paths.filter(path => model.file(path).dirty)
   const active = activePane(state)
   const path = model.view(active).fileId
-  const linked = model.view('A').fileId === model.view('B').fileId
+  const views = occupiedSlots(state)
+  const four = views.length === 4
+  const unique = new Set(views.map(slot => model.view(state.slots[slot]!).fileId)).size
+  const close = () => show(null)
 
   useEffect(() => {
     function resize() {
-      setState(old => layout(narrow.matches, activePane(old)))
+      setState(old => occupiedSlots(old).length === 4 ? old : layout(false, old))
       showFiles(!narrow.matches)
     }
     function key(event: KeyboardEvent) {
@@ -72,7 +67,8 @@ function App({ initial }: { initial: Project }) {
   }, [model, dialog])
 
   function open(file: string, id = active) {
-    const slot = id === 'A' ? 'left-top' : second(narrow.matches)
+    const slot = views.find(key => state.slots[key] === id)
+    if (!slot) return
     model.open(id, file)
     setState(old => focusPane(old, slot))
     if (narrow.matches) showFiles(false)
@@ -82,17 +78,11 @@ function App({ initial }: { initial: Project }) {
   }
 
   async function save(message: string) {
-    show(null)
+    close()
     setError('')
     try {
-      const result = await model.save(files => request<{ base: string; subject: string }>('commit', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ base, files, message }),
-      }))
-      if (!result) return
-      setBase(result.base)
-      setHistory(old => [{ oid: result.base, subject: result.subject }, ...old].slice(0, 50))
-      setSaved(`Committed ${result.base.slice(0, 7)}`)
+      const oid = await book.commit(message)
+      if (oid) setSaved(`Committed ${oid.slice(0, 7)}`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Commit failed. Your edits are still here.')
     }
@@ -102,12 +92,24 @@ function App({ initial }: { initial: Project }) {
     <header className="toolbar">
       <h1><span className="mark"><Icon name="split" size={21}/></span>File Views</h1>
       <span className="project">Handbook</span>
-      <span className="branch"><Icon name="branch" size={15}/>main</span>
+      <button className="branch" aria-label={`Branches, current branch ${branch}`} title={`Switch or create a branch · ${branch}`}
+        disabled={model.saving} aria-haspopup="dialog" onClick={() => show('branches')}>
+        <Icon name="branch" size={16}/><span>{branch}</span><Icon name="down" size={14}/>
+      </button>
+      <div className="view-actions">
+        <button aria-label="Toggle files" aria-expanded={explore}
+          title="Toggle files" onClick={() => showFiles(!explore)}><Icon name="menu"/>Files</button>
+        <button aria-haspopup="dialog" onClick={() => show('map')}><Icon name="map"/>Map</button>
+        <div className="layouts" role="group" aria-label="Layout">
+          <button aria-label="Two panes" title="Two panes" aria-pressed={!four} onClick={() => setState(layout(false, state))}>
+            <Icon name="two"/>2<span> panes</span></button>
+          <button aria-label="Four panes" title="Four panes" aria-pressed={four} onClick={() => setState(layout(true, state))}>
+            <Icon name="grid"/>4<span> panes</span></button>
+        </div>
+      </div>
       <div className="actions">
-        <button className="icon" aria-label="Toggle files" aria-expanded={explore}
-          title="Toggle files" onClick={() => showFiles(!explore)}><Icon name="menu"/></button>
-        <button aria-label="History" onClick={() => show('history')}><Icon name="history"/><span>History</span></button>
-        <button className="primary" disabled={!dirty.length || model.saving} onClick={() => show('commit')}>
+        <button aria-label="History" aria-haspopup="dialog" title="History" onClick={() => show('history')}><Icon name="history"/><span>History</span></button>
+        <button className="primary" aria-haspopup="dialog" disabled={!dirty.length || model.saving} onClick={() => show('commit')}>
           <Icon name="commit" size={18}/>{model.saving ? 'Saving' : 'Commit'}
           {dirty.length > 0 && <span className="count">{dirty.length}</span>}
         </button>
@@ -115,25 +117,29 @@ function App({ initial }: { initial: Project }) {
     </header>
     <div className="body">
       {explore && <Explorer model={model} paths={paths} active={path} open={open}/>}
-      <div className="panes">
+      <div className="panes" data-layout={four ? 4 : 2}>
         <Split state={state} onChange={setState} label="Editors" getPaneLabel={({ view }) => `Editor ${view}`}>
-          {({ view }) => <Editor model={model} id={view}
-            mirror={() => open(model.view(view).fileId, view === 'A' ? 'B' : 'A')}/>}
+          {({ view }) => <Editor model={model} id={view} four={four}
+            mirror={() => open(model.view(view).fileId, neighbor[view]!)}/>}
         </Split>
       </div>
     </div>
     <footer className="status">
-      <span className="pair"><Icon name={linked ? 'link' : 'split'} size={16}/>
-        {linked ? 'One file · Two views' : 'Two files'}</span>
-      <span className="hint">{linked ? 'Edit on either side. Each pane scrolls independently.'
-        : 'Drag a file to either pane or click to open it in the active one.'}</span>
+      <span className="pair"><Icon name={unique < views.length ? 'link' : 'split'} size={16}/>
+        {four ? `${unique} file${unique === 1 ? '' : 's'} · 4 views` : unique === 1 ? 'One file · Two views' : 'Two files'}</span>
+      <span className="hint">{unique === 1 ? 'Edits appear in every view. Each pane scrolls independently.'
+        : 'Drag a file to a pane or click to open it in the active one.'}</span>
       <span className="result" role="status">{model.saving ? 'Saving…' : dirty.length
         ? `${dirty.length} changed file${dirty.length === 1 ? '' : 's'}`
         : <><Icon name="check" size={15}/>{saved || 'All changes saved'}</>}</span>
     </footer>
     {error && <div role="alert">{error}<button onClick={() => setError('')}>Dismiss</button></div>}
-    {dialog === 'history' && <History entries={history} path={path} close={() => show(null)}/>}
-    {dialog === 'commit' && <Commit paths={dirty} save={save} close={() => show(null)}/>}
+    {dialog === 'history' && <History entries={book.history} branch={branch} path={path} close={close}/>}
+    {dialog === 'commit' && <Commit paths={dirty} save={save} branch={branch} close={close}/>}
+    {dialog === 'map' && <FileMap paths={paths} active={path} dirty={dirty} close={close} open={file => { close(); open(file) }}/>}
+    {dialog === 'branches' && <Branches branch={branch} dirty={model.dirty}
+      select={book.switchBranch} create={book.createBranch} close={close}
+      changed={() => { close(); setSaved(''); setError('') }}/>}
   </main>
 }
 

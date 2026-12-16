@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FileHistory, HeadConflict } from '@fi3ld-org/git'
+import { editorApi, RequestError } from './repository.js'
 import { sample } from './sample.js'
 
 const author = { name: 'Local editor', email: 'demo@example.com' }
@@ -13,7 +14,6 @@ const assets = new Map<string, readonly [string, string]>([
   ['/app.css', ['app.css', 'text/css']],
 ] as const)
 const allowed = new Set(sample.map(file => file.id))
-const validId = (id: unknown): id is string => typeof id === 'string' && /^[a-f0-9]{40}$/.test(id)
 
 async function parse(request: IncomingMessage) {
   const buffers: Buffer[] = []
@@ -23,20 +23,7 @@ async function parse(request: IncomingMessage) {
     if (size > 512 * 1024) throw new RangeError()
     buffers.push(chunk)
   }
-  const input = JSON.parse(Buffer.concat(buffers).toString())
-  if (!input || !validId(input.base) || typeof input.message !== 'string' ||
-      !input.message.trim() || input.message.length > 100 || /[\r\n\0]/.test(input.message) ||
-      !Array.isArray(input.files) || input.files.length < 1 || input.files.length > allowed.size) {
-    throw new RangeError()
-  }
-  const seen = new Set<string>()
-  const changes = input.files.map((file: { id: string; text: string }) => {
-    if (!file || !allowed.has(file.id) || seen.has(file.id) ||
-        typeof file.text !== 'string' || file.text.length > 32_000) throw new RangeError()
-    seen.add(file.id)
-    return { path: file.id, content: file.text }
-  })
-  return { changes, expectedHead: input.base, message: input.message.trim() }
+  return JSON.parse(Buffer.concat(buffers).toString()) as unknown
 }
 
 export async function start(port = 0) {
@@ -44,17 +31,30 @@ export async function start(port = 0) {
   const cleanup = () => rm(dir, { recursive: true, force: true })
   try {
     const store = await FileHistory.init(join(dir, 'example.git'))
-    await store.commit({
+    const base = await store.commit({
       branch: 'main', expectedHead: null, author, message: 'Start the handbook',
       changes: sample.map(file => ({ path: file.id, content: file.text })),
     })
-    async function readFiles(at: string) {
-      return Promise.all(sample.map(async ({ id }) => {
+    const notes = sample.find(file => file.id === 'docs/notes.md')!
+    await store.branch('draft', base)
+    await store.commit({
+      branch: 'draft', expectedHead: base, author, message: 'Draft a new introduction',
+      changes: [{ path: notes.id, content: notes.text.replace('# Release notes', '# Draft release notes') }],
+    })
+    const api = editorApi({
+      branches: () => store.branches(),
+      history: at => store.history(at),
+      files: at => Promise.all(sample.map(async ({ id }) => {
         const value = await store.read(at, id)
         if (!value) throw new Error('Missing sample file.')
         return { id, text: value.toString() }
-      }))
-    }
+      })),
+      async fork(name, from) { await store.branch(name, from) },
+      commit: ({ branch, base, message, files }) => store.commit({
+        branch, expectedHead: base, author, message,
+        changes: files.map(file => ({ path: file.id, content: file.text })),
+      }),
+    }, allowed)
     const server = createServer(async (req, res) => {
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader('Content-Security-Policy',
@@ -76,27 +76,18 @@ export async function start(port = 0) {
           res.writeHead(200, { 'Content-Type': asset[1] + '; charset=utf-8' })
           return res.end(content)
         }
-        if (req.method === 'GET' && path === '/api/project') {
-          const base = (await store.head('main'))!
-          return send(200, { base, files: await readFiles(base), history: await store.history(base) })
-        }
-        const match = /^\/api\/snapshot\/([0-9a-f]{40})$/.exec(path)
-        if (req.method === 'GET' && match?.[1]) {
-          const recent = await store.history((await store.head('main'))!)
-          if (!recent.some(item => item.oid === match[1])) return send(404, { error: 'Unknown revision.' })
-          return send(200, await readFiles(match[1]))
-        }
-        if (req.method !== 'POST' || path !== '/api/commit') return send(404, { error: 'Unknown route.' })
+        if (req.method === 'GET' && path.startsWith('/api/')) return send(200, await api(path))
+        if (req.method !== 'POST' || !['/api/commit', '/api/branch'].includes(path))
+          return send(404, { error: 'Unknown route.' })
         if (req.headers.origin !== `http://${req.headers.host}` || req.headers['content-type'] !== 'application/json')
           return send(403, { error: 'Use the local editor.' })
-        const input = await parse(req)
-        const base = await store.commit({ ...input, branch: 'main', author })
-        return send(200, { base, subject: input.message })
+        return send(200, await api(path, await parse(req)))
       } catch (error) {
+        if (error instanceof RequestError) return send(error.status, { error: error.message })
         if (error instanceof HeadConflict) return send(409, { error:
-          'Another tab saved first. Your edits are still here. Copy them before reloading.' })
+          'Another tab saved first. Your edits are still here. Try a new branch.' })
         if (error instanceof RangeError || error instanceof SyntaxError)
-          return send(400, { error: 'Check the commit message and keep each file under 32,000 characters.' })
+          return send(400, { error: 'Check the request size and format.' })
         return send(500, { error: 'The local Git store could not complete the request.' })
       }
     })

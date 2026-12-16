@@ -57,9 +57,9 @@ Use Node.js 22.14 or newer and Git.
 2. Run pnpm install.
 3. Start the demo with pnpm demo.
 
-The demo writes to a temporary Git
-repository. It never writes to the
-checkout that contains the source.
+The local server saves commits in a
+temporary Git repository. It leaves
+your checkout untouched.
 ` },
   { id: 'docs/review.md', text: `# Review checklist
 

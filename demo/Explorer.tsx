@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { visibleTree } from '@fi3ld-org/map'
 import { bindDrag, type Point } from '@fi3ld-org/gestures'
 import type { FileViews } from '@fi3ld-org/file-views'
+import { fileTree } from './tree.js'
 import { Icon } from './Icon.js'
 
 type Show = (path: string, pane?: string) => void
@@ -55,9 +56,7 @@ export function Explorer({ model, paths, active, open }: {
   model: FileViews; paths: string[]; active: string; open: Show
 }) {
   const [folded, fold] = useState(new Set<string>())
-  const items = paths.map(id => ({ id, parentId: id.includes('/') ? id.split('/')[0]! : null }))
-  const folders = [...new Set(items.flatMap(item => item.parentId ? [item.parentId] : []))]
-  const nodes = visibleTree([...folders.map(id => ({ id, parentId: null })), ...items], { collapsed: folded })
+  const nodes = visibleTree(fileTree(paths), { collapsed: folded })
   return <nav aria-label="Files" className="explorer">
     <h2>Files</h2>
     {nodes.map(node => {
