@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Split, SLOTS, createSplit, focusPane, occupiedSlots, type SplitState } from '@fi3ld-org/split'
+import { Split, occupiedSlots } from '@fi3ld-org/split'
 import './modules/split/style.css'
 import './style.css'
+import { narrow, usePaneNavigation } from './navigation.js'
 import { Editor } from './Editor.js'
 import { Explorer } from './Explorer.js'
 import { Branches, Commit, History } from './Dialogs.js'
@@ -12,38 +13,26 @@ import { request, useBook } from './book.js'
 import type { Project } from './repository.js'
 
 const neighbor: Record<string, string> = { A: 'B', B: 'A', C: 'D', D: 'C' }
-const narrow = matchMedia('(max-width: 760px)')
-const activePane = (state: SplitState) => state.slots[state.focus]!
-function layout(four: boolean, previous?: SplitState) {
-  const slots = four
-    ? { 'left-top': 'A', 'right-top': 'B', 'left-bottom': 'C', 'right-bottom': 'D' }
-    : { 'left-top': 'A', [narrow.matches ? 'left-bottom' : 'right-top']: 'B' }
-  const active = previous ? activePane(previous) : 'A'
-  const keep = four ? active : active === 'D' ? 'B' : active === 'C' ? 'A' : active
-  const focus = SLOTS.find(slot => slots[slot] === keep) ?? 'left-top'
-  return createSplit({ slots, focus, ...(previous ? { ratios: previous.ratios } : {}) })
-}
 
 function App({ initial }: { initial: Project }) {
   const book = useBook(initial)
   const { model, branch } = book
-  const [state, setState] = useState(() => layout(false))
   const [explore, showFiles] = useState(!narrow.matches)
   const [dialog, show] = useState<'history' | 'commit' | 'branches' | 'map' | null>(null)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
   const paths = initial.files.map(item => item.id)
   const dirty = paths.filter(path => model.file(path).dirty)
-  const active = activePane(state)
+  const close = useCallback(() => show(null), [])
+  const { nav, state, change, visit, setGrid } = usePaneNavigation(model, close)
+  const active = nav.active
   const path = model.view(active).fileId
   const views = occupiedSlots(state)
   const four = views.length === 4
   const unique = new Set(views.map(slot => model.view(state.slots[slot]!).fileId)).size
-  const close = () => show(null)
 
   useEffect(() => {
     function resize() {
-      setState(old => occupiedSlots(old).length === 4 ? old : layout(false, old))
       showFiles(!narrow.matches)
     }
     function key(event: KeyboardEvent) {
@@ -67,14 +56,8 @@ function App({ initial }: { initial: Project }) {
   }, [model, dialog])
 
   function open(file: string, id = active) {
-    const slot = views.find(key => state.slots[key] === id)
-    if (!slot) return
-    model.open(id, file)
-    setState(old => focusPane(old, slot))
+    visit(id, 'open', file)
     if (narrow.matches) showFiles(false)
-    requestAnimationFrame(() => {
-      document.querySelector<HTMLTextAreaElement>(`[data-editor="${id}"] textarea`)?.focus({ preventScroll: true })
-    })
   }
 
   async function save(message: string) {
@@ -101,9 +84,9 @@ function App({ initial }: { initial: Project }) {
           title="Toggle files" onClick={() => showFiles(!explore)}><Icon name="menu"/>Files</button>
         <button aria-haspopup="dialog" onClick={() => show('map')}><Icon name="map"/>Map</button>
         <div className="layouts" role="group" aria-label="Layout">
-          <button aria-label="Two panes" title="Two panes" aria-pressed={!four} onClick={() => setState(layout(false, state))}>
+          <button aria-label="Two panes" title="Two panes" aria-pressed={!four} onClick={() => setGrid(false)}>
             <Icon name="two"/>2<span> panes</span></button>
-          <button aria-label="Four panes" title="Four panes" aria-pressed={four} onClick={() => setState(layout(true, state))}>
+          <button aria-label="Four panes" title="Four panes" aria-pressed={four} onClick={() => setGrid(true)}>
             <Icon name="grid"/>4<span> panes</span></button>
         </div>
       </div>
@@ -118,8 +101,8 @@ function App({ initial }: { initial: Project }) {
     <div className="body">
       {explore && <Explorer model={model} paths={paths} active={path} open={open}/>}
       <div className="panes" data-layout={four ? 4 : 2}>
-        <Split state={state} onChange={setState} label="Editors" getPaneLabel={({ view }) => `Editor ${view}`}>
-          {({ view }) => <Editor model={model} id={view} four={four}
+        <Split state={state} onChange={change} label="Editors" getPaneLabel={({ view }) => `Editor ${view}`}>
+          {({ view }) => <Editor model={model} id={view} four={four} nav={nav} step={dir => visit(view, dir)}
             mirror={() => open(model.view(view).fileId, neighbor[view]!)}/>}
         </Split>
       </div>

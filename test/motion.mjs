@@ -56,7 +56,11 @@ try {
 
   await frame(1100)
   await drop('setup.md')
-  await drop('notes.md')
+  const back = page.getByRole('button', { name: 'Back in pane B' })
+  await back.hover()
+  await frame(600)
+  await back.click()
+  await frame(1100)
   await right.hover()
   for (let i = 0; i < 11; i++) {
     await page.mouse.wheel(0, -48)

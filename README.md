@@ -13,7 +13,7 @@ File Views is a small TypeScript library for plain text editors. It has no runti
 <details>
 <summary>Watch a file move into the right pane, an edit appear in both panes and one file get committed</summary>
 
-![The user drags setup.md and then notes.md to the right, scrolls the right editor, edits the heading in the left and commits once.](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/linked.gif)
+![The user drags setup.md to the right and goes back to notes.md, scrolls the right editor, edits the heading in the left and commits once.](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/linked.gif)
 
 </details>
 
@@ -47,6 +47,43 @@ console.log(text.slice(anchor, head)) // release
 console.log(anchor, head, scrollTop)  // 5 12 120
 ```
 
+## Give each pane a Back button
+
+Open a reference in the right pane, then go back to your notes. The left pane stays where you left it. The optional `/navigation` entry point handles file visits. The main entry point still works on its own.
+
+```js
+import { FileViews } from '@fi3ld-org/file-views'
+import { ViewNavigation } from '@fi3ld-org/file-views/navigation'
+
+const files = new FileViews([
+  { id: 'notes', text: 'Keep this selection' },
+  { id: 'reference', text: 'Chapter 2' },
+])
+files.open('left', 'notes')
+files.open('right', 'notes')
+files.position('right', { anchor: 5, head: 9 })
+
+const nav = new ViewNavigation(files, ['left', 'right'])
+nav.open('right', 'reference')
+const checkpoint = nav.snapshot()
+
+nav.back('right')
+console.log(files.view('right').anchor)  // 5
+console.log(nav.canForward('right'))    // true
+nav.restore(checkpoint)
+console.log(files.view('right').fileId) // reference
+console.log(nav.active)                 // right
+```
+
+- Use `nav.open`, `back`, `forward` and `focus` for the registered panes. Keep editing and saving through `files`. Create a fresh controller if you add or close panes.
+- `nav.trail(id)` contains the visited file IDs and current index. A new destination after Back replaces only that pane’s forward path. The default limit is 50 entries per pane. Pass `{ limit: 20 }` as a third constructor argument to change it.
+- `nav.snapshot()` stores IDs, indices, the active pane and a format version. Text, selections and scroll positions stay in the model. `nav.restore(value)` returns false for invalid or stale destinations and leaves every pane untouched. Restoring is navigation, so later edits remain intact.
+- `nav.subscribe(listener)` reports `visit`, `focus` and `restore`. Use the returned function to unsubscribe. Typing and scrolling never add visits.
+
+[Try browser navigation in a standalone editor](https://diciminuti.github.io/try/file-views/). Open another file in each pane, then use your browser’s Back and Forward buttons. The [example adapter](https://github.com/fi3ld-org/file-views/blob/main/demo/navigation.ts) saves the trails and layout in session history. Its shareable URL includes only the visible public sample paths and active pane. Opening a link elsewhere starts a fresh session. Use opaque IDs if your filenames are sensitive.
+
+[![The right editor has returned to the notes while the left one stays on review.md. Each header has its own navigation arrows.](https://raw.githubusercontent.com/fi3ld-org/file-views/main/docs/navigation.png)](https://diciminuti.github.io/try/file-views/)
+
 ## What happens if you type during a save?
 
 `save(write)` passes your writer an immutable snapshot of the changed files. If the writer succeeds, only that snapshot becomes the saved baseline. Any newer edits stay in the editor.
@@ -68,6 +105,7 @@ If the writer rejects, the error reaches the caller and the previous baseline st
 | --- | --- |
 | `add(fileId, text)`, `file(fileId)` | Register a saved file and read its immutable `{ id, text, dirty }` snapshot. IDs are opaque strings. |
 | `open(viewId, fileId)`, `view(viewId)` | Open or switch files. Each view remembers its last position in every file it has visited. |
+| `openMany([{ viewId, fileId }])` | Validate a group of distinct views and their files, then open them in one notification. |
 | `position(viewId, patch)` | Update any of `anchor`, `head`, `scrollTop` or `scrollLeft`. A reversed selection has `anchor > head`. |
 | `replace(viewId, { from, to, insert }, selection?)` | Apply one precise range edit and adjust the other selections, including those in temporarily hidden files. |
 | `setText(viewId, value, selection?)` | Infer one replacement from a whole input value. Supply the resulting selection to disambiguate repeated characters. |
@@ -108,7 +146,7 @@ Open [the local editor](http://127.0.0.1:4180/). If you already cloned without s
 
 1. Scroll the right pane to the top. Change the title in the left pane. Both titles update.
 2. Select a word on the right. Insert text before it on the left. Return to the right pane with the keyboard. The selection still covers that word.
-3. Drag **setup.md** onto the right pane, or focus that pane and click the filename. Open **notes.md** again to return to your place. Press Escape during a drag to cancel.
+3. Drag **setup.md** onto the right pane, or focus that pane and click the filename. Click the back arrow in that pane to return to your place in **notes.md**. Press Escape during a drag to cancel.
 4. Choose **4 panes**. Click the bottom right editor, open **Map** and choose **review.md**. Return to **2 panes** and back to see that your draft is still there.
 5. Click **main**, give your new branch a name and choose **Create branch**. Your edits follow you. Use **Commit** to save them, then select **main** to see the original. **History** shows revisions on the active branch.
 
@@ -124,9 +162,9 @@ To try the library in a terminal, run `pnpm build && node examples/notes.mjs`.
 After installing dependencies in the clone, run `pnpm pack`. In a project next to `file-views/`, install the archive with either package manager.
 
 ```sh
-pnpm add ../file-views/fi3ld-org-file-views-0.1.0.tgz
+pnpm add ../file-views/fi3ld-org-file-views-0.2.0.tgz
 # or
-npm install ../file-views/fi3ld-org-file-views-0.1.0.tgz
+npm install ../file-views/fi3ld-org-file-views-0.2.0.tgz
 ```
 
 </details>

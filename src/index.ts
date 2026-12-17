@@ -85,19 +85,33 @@ export class FileViews {
 
   /** Returning to a file in the same view restores that view's own reading position. */
   open(viewId: string, fileId: string): ViewState {
-    identifier(viewId)
-    this.file(fileId)
-    const previous = this.#views.get(viewId)
-    if (previous?.current === fileId) return this.view(viewId)
-    const positions = previous?.positions ?? new Map<string, ViewState>()
-    if (!positions.has(fileId)) {
-      positions.set(fileId, Object.freeze({
-        id: viewId, fileId, anchor: 0, head: 0, scrollLeft: 0, scrollTop: 0,
-      }))
-    }
-    this.#views.set(viewId, { current: fileId, positions })
-    this.#emit()
+    this.openMany([{ viewId, fileId }])
     return this.view(viewId)
+  }
+
+  /** Validate a group of destinations before switching any view. Notify once. */
+  openMany(destinations: readonly { viewId: string; fileId: string }[]) {
+    const targets = new Map<string, string>()
+    for (const { viewId, fileId } of destinations) {
+      identifier(viewId)
+      this.file(fileId)
+      if (targets.has(viewId)) throw new Error('Duplicate view ID.')
+      targets.set(viewId, fileId)
+    }
+    let changed = false
+    for (const [viewId, fileId] of targets) {
+      const previous = this.#views.get(viewId)
+      if (previous?.current === fileId) continue
+      const positions = previous?.positions ?? new Map<string, ViewState>()
+      if (!positions.has(fileId)) {
+        positions.set(fileId, Object.freeze({
+          id: viewId, fileId, anchor: 0, head: 0, scrollLeft: 0, scrollTop: 0,
+        }))
+      }
+      this.#views.set(viewId, { current: fileId, positions })
+      changed = true
+    }
+    if (changed) this.#emit()
   }
 
   /** Forget this view's positions. Even the last close keeps the file's unsaved edits. */

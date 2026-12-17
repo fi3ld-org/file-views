@@ -1,4 +1,6 @@
 const paths = {
+  back: 'M20 12H4m7-7-7 7 7 7',
+  forward: 'M4 12h16m-7-7 7 7-7 7',
   down: 'm6 9 6 6 6-6',
   map: 'M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3m3-6h-3v12h3',
   two: 'M3 4h18v16H3zM12 4v16',

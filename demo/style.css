@@ -199,3 +199,13 @@ dialog p, dialog .primary { overflow-wrap: anywhere }
   .mark, .primary > svg { display: none }
   .status { font-size: 11px }
 }
+
+.trail { display: flex; flex: none; margin-inline-start: -8px }
+.trail button.icon { width: 28px; min-height: 28px; padding: 5px }
+.trail button:disabled { opacity: .38 }
+@container (max-width: 325px) {
+  .tab:has(.trail) { gap: 3px; padding-inline: 3px }
+  .trail { margin: 0 }
+  .trail button.icon, .tab:has(.trail) .mirror { width: 24px; min-height: 26px; padding: 3px }
+  .tab:has(.trail) > svg, .tab:has(.trail) .filename span { display: none }
+}

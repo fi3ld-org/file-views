@@ -1,7 +1,7 @@
 {
   "name": "@fi3ld-org/file-views",
   "description": "Open a text file in multiple editors. Share edits, keep selections and scroll positions independent, and save one copy.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -26,6 +26,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./navigation": {
+      "types": "./dist/navigation.d.ts",
+      "import": "./dist/navigation.js"
     }
   },
   "scripts": {

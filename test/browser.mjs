@@ -1,3 +1,4 @@
+import { navigation, embedded, touchNavigation } from './navigation.mjs'
 import assert from 'node:assert/strict'
 import { branches, workspace } from './workspace.mjs'
 import { chromium, webkit } from 'playwright'
@@ -146,6 +147,10 @@ async function phone(page) {
 }
 
 try {
+  await navigation(await visit(), { capture, inspect })
+  await embedded(await visit())
+  await touchNavigation(await visit(true), { inspect })
+  console.log('Navigation: independent trails, Back and Forward, grid, shared link, reload, isolation in an iframe')
   for (const mobile of [false, true]) {
     const page = await visit(mobile)
     await workspace(page, { mobile, capture, inspect })

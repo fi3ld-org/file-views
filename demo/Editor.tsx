@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { FileViews } from '@fi3ld-org/file-views'
+import type { ViewNavigation } from '../src/navigation.js'
 import { Icon } from './Icon.js'
 
 function selection(el: HTMLTextAreaElement) {
@@ -7,7 +8,16 @@ function selection(el: HTMLTextAreaElement) {
   return selectionDirection === 'backward' ? { anchor: to, head: from } : { anchor: from, head: to }
 }
 
-export function Editor({ model, id, mirror, four }: { model: FileViews; id: string; four: boolean; mirror: () => void }) {
+type Props = {
+  model: FileViews
+  nav: ViewNavigation
+  id: string
+  four: boolean
+  mirror: () => void
+  step: (direction: 'back' | 'forward') => void
+}
+
+export function Editor({ model, id, mirror, four, nav, step }: Props) {
   const action = four ? 'Open in adjacent pane' : 'Open in both panes'
   const view = model.view(id)
   const file = model.file(view.fileId)
@@ -38,8 +48,18 @@ export function Editor({ model, id, mirror, four }: { model: FileViews; id: stri
   const folder = file.id.slice(0, -leaf.length)
   return <section className="editor" aria-label={`Pane ${id}`} data-editor={id}>
     <header className="tab">
+      {nav.trail(id).files.length > 1 && <div className="trail">
+        {(['back', 'forward'] as const).map(direction => {
+          const back = direction === 'back'
+          const label = (back ? 'Back' : 'Forward') + ' in pane ' + id
+          return <button key={direction} className="icon" title={label} aria-label={label}
+            disabled={back ? !nav.canBack(id) : !nav.canForward(id)} onClick={() => step(direction)}>
+            <Icon name={direction} size={16}/>
+          </button>
+        })}
+      </div>}
       <Icon name={file.id.endsWith('.md') ? 'file' : 'code'}/>
-      <span className="filename"><span>{folder}</span>{leaf}</span>
+      <span className="filename" title={file.id}><span>{folder}</span>{leaf}</span>
       {file.dirty && <span className="dot" role="img" aria-label="Unsaved edits"/>}
       <button className="icon mirror" title={action} aria-label={action} onClick={mirror}>
         <Icon name="right" size={18}/>
